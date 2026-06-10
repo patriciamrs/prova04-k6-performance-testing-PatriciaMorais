@@ -4,18 +4,20 @@ import http from 'k6/http';
 import { check } from 'k6';
 import { Trend, Rate } from 'k6/metrics';
 
-export const getContactsDuration = new Trend('get_contacts', true);
+export const getProductsDuration = new Trend('get_products', true);
 export const RateContentOK = new Rate('content_OK');
 
 export const options = {
   thresholds: {
-    http_req_failed: ['rate<0.30'],
-    get_contacts: ['p(99)<500'],
-    content_OK: ['rate>0.95']
+    http_req_failed: ['rate<0.25'],
+    get_products: ['p(90)<6800'],
+    content_OK: ['rate>0.75']
   },
+
   stages: [
-    { duration: '10s', target: 2 },
-    { duration: '15s', target: 5 }
+    { duration: '30s', target: 7 },
+    { duration: '1m30s', target: 8 },
+    { duration: '1m30s', target: 0 }
   ]
 };
 
@@ -27,23 +29,17 @@ export function handleSummary(data) {
 }
 
 export default function () {
-  const baseUrl = 'https://petstore.swagger.io/v2/store/inventory';
-
-  const params = {
-    headers: {
-      'Content-Type': 'application/json'
-    }
-  };
-
+  const baseUrl = 'https://dummyjson.com/products';
   const OK = 200;
 
-  const res = http.get(`${baseUrl}`, params);
+  const res = http.get(baseUrl);
 
-  getContactsDuration.add(res.timings.duration);
-
+  getProductsDuration.add(res.timings.duration);
   RateContentOK.add(res.status === OK);
 
   check(res, {
-    'GET Contacts - Status 200': () => res.status === OK
+    'GET Products - Status 200': r => r.status === OK,
+
+    
   });
 }
